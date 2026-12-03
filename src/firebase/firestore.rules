@@ -37,6 +37,21 @@ service cloud.firestore {
           && adminOrgId() == orgId);
     }
 
+    function organizationTenancyUnchanged() {
+      return request.resource.data.get('type', null) == resource.data.get('type', null)
+        && request.resource.data.get('municipalityId', null)
+            == resource.data.get('municipalityId', null);
+    }
+
+    function organizationProfileUpdateValid() {
+      return organizationTenancyUnchanged()
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly([
+               'id', 'name', 'slug', 'description', 'logoUrl', 'website',
+               'membershipUrl', 'email', 'phone', 'city', 'updatedAt',
+             ]);
+    }
+
     function adminCanAccessActivityData(data) {
       return isSuperAdmin()
         || (isAdmin()
@@ -50,7 +65,63 @@ service cloud.firestore {
     }
 
     function isValidAdminRole(role) {
-      return role == 'admin' || role == 'superadmin';
+      return role == 'admin' || role == 'superadmin' || role == 'municipal';
+    }
+
+    function isMunicipalAdmin() {
+      return isAdmin()
+        && adminDoc().get('role', 'admin') == 'municipal';
+    }
+
+    function isAssociationAdmin() {
+      return isAdmin()
+        && adminDoc().get('role', 'admin') == 'admin';
+    }
+
+    function municipalScopeId() {
+      let adminData = adminDoc();
+      let scoped = adminData.get('municipalityId', '');
+      return scoped is string && scoped.size() > 0
+        ? scoped
+        : adminData.get('organizationId', '');
+    }
+
+    function organizerApplicationInMunicipalScope(data) {
+      return data.get('municipalityId', null) is string
+        && data.get('municipalityId', '').size() > 0
+        && data.get('municipalityId', '') == municipalScopeId();
+    }
+
+    function canAdminReadOrganizerApplication(data) {
+      return isSuperAdmin()
+        || (isMunicipalAdmin() && organizerApplicationInMunicipalScope(data));
+    }
+
+    function organizerApplicationCreateKeysValid() {
+      let required = [
+        'name', 'email', 'phone', 'organization', 'description',
+        'createdAt', 'status', 'applicantUid', 'municipalityId',
+      ];
+      return request.resource.data.keys().hasAll(required)
+        && request.resource.data.keys().hasOnly(required)
+        && request.resource.data.municipalityId is string
+        && request.resource.data.municipalityId.size() > 0;
+    }
+
+    function organizerApplicationMunicipalityValid() {
+      let municipalityId = request.resource.data.municipalityId;
+      return exists(/databases/$(database)/documents/organizations/$(municipalityId))
+        && get(/databases/$(database)/documents/organizations/$(municipalityId)).data.get('type', 'association')
+            == 'municipality';
+    }
+
+    function organizerApplicationAdminUpdateValid() {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+               'status', 'organizationId', 'reviewedAt',
+               'reviewedByAdminUid', 'rejectionReason'
+             ])
+        && request.resource.data.get('municipalityId', null)
+             == resource.data.get('municipalityId', null);
     }
 
     function isValidUserRole(role) {
@@ -61,14 +132,26 @@ service cloud.firestore {
       return request.resource.data.get('role', null) == resource.data.get('role', null)
         && request.resource.data.get('organizationId', null)
            == resource.data.get('organizationId', null)
+        && request.resource.data.get('municipalityId', null)
+           == resource.data.get('municipalityId', null)
         && request.resource.data.diff(resource.data).affectedKeys()
              .hasOnly(['email', 'displayName', 'updatedAt']);
     }
 
     function adminDocWriteValid() {
+      let role = request.resource.data.get('role', 'admin');
       return request.resource.data.organizationId is string
         && request.resource.data.organizationId.size() > 0
-        && isValidAdminRole(request.resource.data.get('role', 'admin'));
+        && isValidAdminRole(role)
+        && (
+          role != 'municipal'
+          || (
+            request.resource.data.get('municipalityId', '') is string
+            && request.resource.data.get('municipalityId', '').size() > 0
+            && request.resource.data.get('municipalityId', '')
+                == request.resource.data.organizationId
+          )
+        );
     }
 
     function userAdminResolvedRole() {
@@ -258,34 +341,33 @@ service cloud.firestore {
     match /organizations/{organizationId} {
       allow read: if true;
       allow create: if isSuperAdmin();
-      allow update: if adminCanAccessOrganization(organizationId);
+      allow update: if isSuperAdmin();
+      allow update: if isAdmin()
+        && !isSuperAdmin()
+        && adminOrgId() == organizationId
+        && organizationProfileUpdateValid();
       allow delete: if isSuperAdmin();
     }
 
     match /organizerApplications/{applicationId} {
-      allow read: if isAdmin();
+      allow read: if canAdminReadOrganizerApplication(resource.data);
 
       allow create: if isSignedIn()
         && hasVerifiedEmail()
         && request.resource.data.applicantUid == request.auth.uid
         && authEmailMatches(request.resource.data.email)
         && request.resource.data.status == 'Ny'
-        && request.resource.data.keys().hasAll([
-             'name', 'email', 'phone', 'organization', 'description',
-             'createdAt', 'status', 'applicantUid'
-           ])
-        && request.resource.data.keys().hasOnly([
-             'name', 'email', 'phone', 'organization', 'description',
-             'createdAt', 'status', 'applicantUid'
-           ]);
+        && organizerApplicationCreateKeysValid()
+        && organizerApplicationMunicipalityValid();
 
-      allow update: if isAdmin()
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
-             'status', 'organizationId', 'reviewedAt',
-             'reviewedByAdminUid', 'rejectionReason'
-           ]);
+      allow update: if organizerApplicationAdminUpdateValid()
+        && (
+          isSuperAdmin()
+          || (isMunicipalAdmin() && organizerApplicationInMunicipalScope(resource.data))
+        );
 
-      allow delete: if isAdmin();
+      allow delete: if isSuperAdmin()
+        || (isMunicipalAdmin() && organizerApplicationInMunicipalScope(resource.data));
     }
 
     match /organizers/{organizerId} {

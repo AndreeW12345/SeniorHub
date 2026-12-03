@@ -22,7 +22,9 @@ export async function submitOrganizerApplication(
   const organization = input.organization.trim();
   const description = buildOrganizerApplicationDescription(input);
 
-  if (!name || !email || !phone || !organization || !description.trim()) {
+  const municipalityId = input.municipalityId.trim();
+
+  if (!name || !email || !phone || !organization || !description.trim() || !municipalityId) {
     return { ok: false, errorMessage: 'Fyll i alla obligatoriska fält.' };
   }
 
@@ -66,6 +68,7 @@ export async function submitOrganizerApplication(
       organization,
       description,
       applicantUid,
+      municipalityId,
       createdAt: serverTimestamp(),
       status: ORGANIZER_APPLICATION_STATUS.new,
     });

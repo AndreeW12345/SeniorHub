@@ -1,5 +1,5 @@
 import { useFocusEffect, useLocalSearchParams, useRouter, type Href } from 'expo-router';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 
 import { AdminActivityListItem } from '@/components/admin-activity-list-item';
@@ -30,7 +30,7 @@ export default function AdminScreen() {
 function AdminScreenContent() {
   const router = useRouter();
   const theme = useTheme();
-  const { user, adminAccount, isAdmin, isSuperAdmin, signOut } = useAuth();
+  const { user, adminAccount, isAdmin, isSuperAdmin, isMunicipalAdmin, signOut } = useAuth();
   const { refreshActivities } = useActivities();
   const { saved, updated } = useLocalSearchParams<{ saved?: string; updated?: string }>();
   const successMessage =
@@ -42,6 +42,12 @@ function AdminScreenContent() {
   const [adminActivities, setAdminActivities] = useState<Activity[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [activityScope, setActivityScope] = useState<AdminActivityScope>('mine');
+
+  useEffect(() => {
+    if (isMunicipalAdmin) {
+      router.replace('/admin/municipality' as Href);
+    }
+  }, [isMunicipalAdmin, router]);
 
   const loadAdminActivities = useCallback(async () => {
     setIsLoading(true);

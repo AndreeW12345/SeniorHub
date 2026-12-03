@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 
+import { MunicipalityOrganizationPicker } from '@/components/become-organizer/municipality-organization-picker';
 import { FormCheckbox } from '@/components/form-checkbox';
 import { FormField } from '@/components/form-field';
 import { ThemedText } from '@/components/themed-text';
@@ -34,7 +35,8 @@ export function OrganizerApplicationForm({ onSubmit }: OrganizerApplicationFormP
   const [contactPerson, setContactPerson] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
-  const [municipality, setMunicipality] = useState('');
+  const [municipalityId, setMunicipalityId] = useState('');
+  const [municipalityName, setMunicipalityName] = useState('');
   const [website, setWebsite] = useState('');
   const [activitiesDescription, setActivitiesDescription] = useState('');
   const [consent, setConsent] = useState(false);
@@ -47,7 +49,7 @@ export function OrganizerApplicationForm({ onSubmit }: OrganizerApplicationFormP
     const trimmedContactPerson = contactPerson.trim();
     const trimmedEmail = email.trim();
     const trimmedPhone = phone.trim();
-    const trimmedMunicipality = municipality.trim();
+    const trimmedMunicipalityId = municipalityId.trim();
     const trimmedDescription = activitiesDescription.trim();
 
     const nextErrors: FormErrors = {
@@ -59,7 +61,7 @@ export function OrganizerApplicationForm({ onSubmit }: OrganizerApplicationFormP
           ? undefined
           : 'Ange en giltig e-postadress.',
       phone: trimmedPhone ? undefined : 'Ange telefonnummer.',
-      municipality: trimmedMunicipality ? undefined : 'Ange kommun.',
+      municipality: trimmedMunicipalityId ? undefined : 'Välj kommun.',
       activitiesDescription: trimmedDescription
         ? undefined
         : 'Beskriv vilka aktiviteter ni vill arrangera.',
@@ -91,7 +93,8 @@ export function OrganizerApplicationForm({ onSubmit }: OrganizerApplicationFormP
         email: trimmedEmail,
         phone: trimmedPhone,
         organization: trimmedOrganization,
-        municipality: trimmedMunicipality,
+        municipalityId: trimmedMunicipalityId,
+        municipalityName: municipalityName.trim() || trimmedMunicipalityId,
         website,
         activitiesDescription: trimmedDescription,
       });
@@ -151,13 +154,14 @@ export function OrganizerApplicationForm({ onSubmit }: OrganizerApplicationFormP
           error={errors.phone}
           editable={!isSubmitting}
         />
-        <FormField
-          label="Kommun"
-          value={municipality}
-          onChangeText={setMunicipality}
-          autoCapitalize="words"
+        <MunicipalityOrganizationPicker
+          municipalityId={municipalityId}
+          onMunicipalityChange={({ municipalityId: nextId, municipalityName: nextName }) => {
+            setMunicipalityId(nextId);
+            setMunicipalityName(nextName);
+          }}
           error={errors.municipality}
-          editable={!isSubmitting}
+          disabled={isSubmitting}
         />
         <FormField
           label="Hemsida (valfritt)"

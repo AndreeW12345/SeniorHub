@@ -6,6 +6,7 @@ import { COLLECTIONS } from '../notifications/types';
 import { assertSuperAdmin } from '../utils/assert-super-admin';
 import { createOrganizerSlug } from '../utils/create-organizer-slug';
 import { buildNewOrganizationDocument } from '../utils/organization-create-document';
+import { validateMunicipalityParentForAssociation } from '../utils/organization-tenancy';
 import { parseCreateOrganizationInput } from '../utils/organization-validation';
 import { assertRateLimit } from '../utils/rate-limit';
 
@@ -41,6 +42,23 @@ export const createOrganization = onCall(
 
     if (existing.exists) {
       throw new HttpsError('already-exists', 'Organisationen kunde inte skapas.');
+    }
+
+    if (parsed.type === 'association' && parsed.municipalityId) {
+      const municipalityRef = db
+        .collection(COLLECTIONS.organizations)
+        .doc(parsed.municipalityId);
+      const municipalitySnapshot = await municipalityRef.get();
+      const municipalityData = municipalitySnapshot.data() as Record<string, unknown> | undefined;
+
+      if (
+        !validateMunicipalityParentForAssociation(municipalitySnapshot.exists, municipalityData)
+      ) {
+        throw new HttpsError(
+          'invalid-argument',
+          'Kommunkopplingen är ogiltig. Kontrollera municipalityId.',
+        );
+      }
     }
 
     const payload = buildNewOrganizationDocument(parsed);

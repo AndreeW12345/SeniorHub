@@ -18,7 +18,6 @@ import {
 } from '@/contexts/registrations-context';
 import { CardShadow, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
-import { useActivitySeatAvailability } from '@/hooks/use-activity-seat-availability';
 import { cancelActivityReminders } from '@/services/notifications';
 import {
   cancelActivityRegistration,
@@ -43,13 +42,10 @@ export function BookingCard({ activity, status, onCancelled }: BookingCardProps)
   const { refreshActivities } = useActivities();
   const { user } = useAuth();
   const { addNotification } = useNotifications();
-  const { removeRegistration } = useRegistrations();
+  const { getMyWaitlistPosition, removeRegistration } = useRegistrations();
   const [isCancelling, setIsCancelling] = useState(false);
-  const { getWaitlistPositionFor } = useActivitySeatAvailability(
-    status === 'waitlist' ? activity : undefined,
-  );
   const waitlistPosition =
-    status === 'waitlist' ? getWaitlistPositionFor(user?.uid ?? null) : null;
+    status === 'waitlist' ? getMyWaitlistPosition(activity.id) : null;
 
   const statusLabel = getBookingStatusLabel(status, waitlistPosition);
   const isWaitlist = status === 'waitlist';

@@ -4,6 +4,7 @@ import { onDocumentCreated } from 'firebase-functions/v2/firestore';
 import { notifyOrganizerAboutBooking } from '../notifications/deliver-events';
 import { COLLECTIONS } from '../notifications/types';
 import { readRegistrationStatus, syncActivityParticipants } from './sync-activity-participants';
+import { syncWaitlistPositions } from './sync-waitlist-positions';
 
 function readString(value: unknown): string | null {
   return typeof value === 'string' && value.trim().length > 0 ? value.trim() : null;
@@ -21,6 +22,12 @@ export const onRegistrationCreated = onDocumentCreated(
     }
 
     const status = readRegistrationStatus(registration);
+
+    if (status === 'waitlist') {
+      await syncWaitlistPositions(activityId);
+      return;
+    }
+
     if (status !== 'registered') {
       return;
     }

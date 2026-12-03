@@ -91,7 +91,12 @@ describe('parseCreateOrganizationInput', () => {
       organizationId: 'spf-tyreso',
       name: 'SPF Tyresö',
     });
-    assert.deepEqual(parsed, { organizationId: 'spf-tyreso', name: 'SPF Tyresö' });
+    assert.deepEqual(parsed, {
+      organizationId: 'spf-tyreso',
+      name: 'SPF Tyresö',
+      type: 'association',
+      municipalityId: null,
+    });
   });
 
   it('8. klienten kan inte påverka role — role ignoreras', () => {
@@ -100,7 +105,12 @@ describe('parseCreateOrganizationInput', () => {
       name: 'SPF Tyresö',
       role: 'superadmin',
     });
-    assert.deepEqual(parsed, { organizationId: 'spf-tyreso', name: 'SPF Tyresö' });
+    assert.deepEqual(parsed, {
+      organizationId: 'spf-tyreso',
+      name: 'SPF Tyresö',
+      type: 'association',
+      municipalityId: null,
+    });
     assert.equal(isSuperAdminRole(readAdminRoleFromDocument({ role: 'admin' })), false);
     assert.equal(
       isSuperAdminRole(readAdminRoleFromDocument({ role: 'superadmin' })),
@@ -114,12 +124,15 @@ describe('buildNewOrganizationFields', () => {
     const payload = buildNewOrganizationFields({
       organizationId: 'spf-tyreso',
       name: 'SPF Tyresö',
+      type: 'association',
+      municipalityId: null,
     });
 
     assert.equal(payload.id, 'spf-tyreso');
     assert.equal(payload.name, 'SPF Tyresö');
     assert.equal(payload.slug, createOrganizerSlug('SPF Tyresö'));
-    assert.equal(Object.hasOwn(payload, 'role'), false);
+    assert.equal(payload.type, 'association');
+    assert.equal(Object.hasOwn(payload, 'municipalityId'), false);
   });
 });
 

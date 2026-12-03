@@ -43,6 +43,8 @@ type AuthContextValue = {
   isAdmin: boolean;
   /** True when the signed-in admin has the superadmin role. */
   isSuperAdmin: boolean;
+  /** True when the signed-in admin has the municipal role. */
+  isMunicipalAdmin: boolean;
   /** Admin password sign-in. Rejects users without an admin profile. */
   signInAdmin: (email: string, password: string) => Promise<AuthResult>;
   /** @deprecated Prefer signInAdmin */
@@ -171,6 +173,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       isAuthenticated: isAdmin,
       isAdmin,
       isSuperAdmin: adminAccount?.role === 'superadmin',
+      isMunicipalAdmin: adminAccount?.role === 'municipal',
       signInAdmin,
       signIn: signInAdmin,
       sendSignInLink,

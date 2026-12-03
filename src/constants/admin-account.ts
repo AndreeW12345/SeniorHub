@@ -1,5 +1,5 @@
 /** Admin roles used for multi-organization tenancy. */
-export const ADMIN_ROLES = ['admin', 'superadmin'] as const;
+export const ADMIN_ROLES = ['admin', 'superadmin', 'municipal'] as const;
 
 export type AdminRole = (typeof ADMIN_ROLES)[number];
 
@@ -14,6 +14,8 @@ export type AdminAccount = {
   uid: string;
   /** Tenant id shared by the admin and their activities. */
   organizationId: string;
+  /** Municipality org id when role is municipal (must match organizationId). */
+  municipalityId?: string;
   role: AdminRole;
   email?: string;
   displayName?: string;

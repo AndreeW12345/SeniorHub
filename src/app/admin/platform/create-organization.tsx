@@ -4,6 +4,8 @@ import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 
 import { AdminFormSection } from '@/components/admin-form-section';
 import { FormField } from '@/components/form-field';
+import { FormRadioGroup } from '@/components/form-radio-group';
+import type { OrganizationType } from '@/constants/organization-tenancy';
 import { ScreenLayout } from '@/components/screen-layout';
 import { SuperAdminGuard } from '@/components/super-admin-guard';
 import { ThemedText } from '@/components/themed-text';
@@ -32,6 +34,8 @@ function SuperAdminCreateOrganizationScreenContent() {
 
   const [organizationId, setOrganizationId] = useState('');
   const [name, setName] = useState('');
+  const [organizationType, setOrganizationType] = useState<OrganizationType>('association');
+  const [municipalityId, setMunicipalityId] = useState('');
   const [errors, setErrors] = useState<CreateOrganizationFormErrors>({});
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
@@ -42,7 +46,12 @@ function SuperAdminCreateOrganizationScreenContent() {
   const isSuccess = createdOrganizationId !== null;
 
   const handleSubmit = async () => {
-    const nextErrors = validateCreateOrganizationForm({ organizationId, name });
+    const nextErrors = validateCreateOrganizationForm({
+      organizationId,
+      name,
+      type: organizationType,
+      municipalityId,
+    });
     setErrors(nextErrors);
     setSubmitError(null);
 
@@ -54,7 +63,12 @@ function SuperAdminCreateOrganizationScreenContent() {
     setIsSaving(true);
 
     try {
-      const result = await createOrganizationViaCallable({ organizationId, name });
+      const result = await createOrganizationViaCallable({
+        organizationId,
+        name,
+        type: organizationType,
+        municipalityId,
+      });
 
       if (!result.ok) {
         setSubmitError(result.errorMessage);
@@ -66,6 +80,8 @@ function SuperAdminCreateOrganizationScreenContent() {
       setCreatedOrganizationSlug(result.organization.slug);
       setOrganizationId('');
       setName('');
+      setOrganizationType('association');
+      setMunicipalityId('');
       setErrors({});
       await refreshOrganizations();
     } finally {
@@ -79,7 +95,7 @@ function SuperAdminCreateOrganizationScreenContent() {
       subtitle={
         isSuccess
           ? 'Organisationen är skapad'
-          : 'Steg 1 – grunduppgifter för en ny förening'
+          : 'Steg 1 – grunduppgifter för en ny organisation'
       }
       showBackButton
       omitTabInset
@@ -198,6 +214,32 @@ function SuperAdminCreateOrganizationScreenContent() {
               placeholder="Till exempel SPF Tyresö"
               editable={!isSaving}
             />
+            <FormRadioGroup
+              label="Organisationstyp"
+              value={organizationType}
+              options={[
+                { value: 'association', label: 'Förening / arrangör' },
+                { value: 'municipality', label: 'Kommun' },
+              ]}
+              onChange={(value) => {
+                setOrganizationType(value as OrganizationType);
+                if (value === 'municipality') {
+                  setMunicipalityId('');
+                }
+              }}
+            />
+            {organizationType === 'association' ? (
+              <FormField
+                label="Kommun-id (valfritt)"
+                value={municipalityId}
+                onChangeText={setMunicipalityId}
+                error={errors.municipalityId}
+                placeholder="tyreso-kommun"
+                autoCapitalize="none"
+                autoCorrect={false}
+                editable={!isSaving}
+              />
+            ) : null}
           </AdminFormSection>
         </View>
       )}

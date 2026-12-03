@@ -10,15 +10,46 @@ import { getFirestoreDb, isFirebaseConfigured } from '@/firebase/config';
 /** Active registration status for the signed-in user, or null when not booked. */
 export type MyActivityRegistrationStatus = RegistrationStatus | null;
 
-function readMyRegistrationStatus(
-  data: Record<string, unknown> | undefined,
-): MyActivityRegistrationStatus {
-  if (!data) {
+export type MyActivityRegistrationSnapshot = {
+  status: MyActivityRegistrationStatus;
+  /** Server-assigned queue index; only set when status is waitlist and value is valid. */
+  waitlistPosition: number | null;
+};
+
+const EMPTY_REGISTRATION_SNAPSHOT: MyActivityRegistrationSnapshot = {
+  status: null,
+  waitlistPosition: null,
+};
+
+function readWaitlistPosition(
+  data: Record<string, unknown>,
+  status: MyActivityRegistrationStatus,
+): number | null {
+  if (status !== 'waitlist') {
     return null;
   }
 
-  const status = normalizeRegistrationStatus(data.status);
-  return status === 'cancelled' ? null : status;
+  const raw = data.waitlistPosition;
+  if (typeof raw === 'number' && Number.isInteger(raw) && raw >= 1) {
+    return raw;
+  }
+
+  return null;
+}
+
+function readMyActivityRegistration(
+  data: Record<string, unknown> | undefined,
+): MyActivityRegistrationSnapshot {
+  if (!data) {
+    return EMPTY_REGISTRATION_SNAPSHOT;
+  }
+
+  const normalized = normalizeRegistrationStatus(data.status);
+  const status: MyActivityRegistrationStatus =
+    normalized === 'cancelled' ? null : normalized;
+  const waitlistPosition = readWaitlistPosition(data, status);
+
+  return { status, waitlistPosition };
 }
 
 /**
@@ -28,14 +59,14 @@ function readMyRegistrationStatus(
 export function subscribeMyActivityRegistration(
   activityId: string,
   uid: string,
-  onUpdate: (status: MyActivityRegistrationStatus) => void,
+  onUpdate: (snapshot: MyActivityRegistrationSnapshot) => void,
   onError?: (error: Error) => void,
 ): Unsubscribe {
   const trimmedActivityId = activityId.trim();
   const trimmedUid = uid.trim();
 
   if (!trimmedActivityId || !trimmedUid || !isFirebaseConfigured()) {
-    onUpdate(null);
+    onUpdate(EMPTY_REGISTRATION_SNAPSHOT);
     return () => undefined;
   }
 
@@ -49,7 +80,7 @@ export function subscribeMyActivityRegistration(
       }
 
       if (!db) {
-        onUpdate(null);
+        onUpdate(EMPTY_REGISTRATION_SNAPSHOT);
         return;
       }
 
@@ -62,12 +93,12 @@ export function subscribeMyActivityRegistration(
           trimmedUid,
         ),
         (snapshot) => {
-          onUpdate(readMyRegistrationStatus(snapshot.data()));
+          onUpdate(readMyActivityRegistration(snapshot.data()));
         },
         (error) => {
           console.warn('[SeniorHub] Kunde inte lyssna på egen anmälan:', error);
           onError?.(error);
-          onUpdate(null);
+          onUpdate(EMPTY_REGISTRATION_SNAPSHOT);
         },
       );
     })
@@ -77,7 +108,7 @@ export function subscribeMyActivityRegistration(
       }
 
       onError?.(error instanceof Error ? error : new Error(String(error)));
-      onUpdate(null);
+      onUpdate(EMPTY_REGISTRATION_SNAPSHOT);
     });
 
   return () => {

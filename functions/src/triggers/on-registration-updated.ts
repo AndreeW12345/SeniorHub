@@ -7,6 +7,7 @@ import {
   registrationStatusChanged,
   syncActivityParticipants,
 } from './sync-activity-participants';
+import { syncWaitlistPositions } from './sync-waitlist-positions';
 
 export const onRegistrationUpdated = onDocumentUpdated(
   `${COLLECTIONS.activities}/{activityId}/${COLLECTIONS.registrations}/{registrationId}`,
@@ -30,5 +31,6 @@ export const onRegistrationUpdated = onDocumentUpdated(
     }
 
     await syncActivityParticipants(event.params.activityId);
+    await syncWaitlistPositions(event.params.activityId);
   },
 );

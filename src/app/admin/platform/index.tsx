@@ -43,6 +43,34 @@ function SuperAdminPlatformScreenContent() {
 
         <Pressable
           accessibilityRole="button"
+          accessibilityLabel="Arrangörsansökningar"
+          onPress={() => router.push('/admin/platform/applications' as Href)}
+          style={({ pressed }) => [
+            styles.secondaryButton,
+            { borderColor: theme.primary, backgroundColor: theme.background },
+            pressed && styles.pressed,
+          ]}>
+          <ThemedText type="bodyLarge" themeColor="primary" style={styles.secondaryButtonText}>
+            Arrangörsansökningar
+          </ThemedText>
+        </Pressable>
+
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Bjud in kommunadmin"
+          onPress={() => router.push('/admin/platform/invite-municipal-admin' as Href)}
+          style={({ pressed }) => [
+            styles.secondaryButton,
+            { borderColor: theme.primary, backgroundColor: theme.background },
+            pressed && styles.pressed,
+          ]}>
+          <ThemedText type="bodyLarge" themeColor="primary" style={styles.secondaryButtonText}>
+            Bjud in kommunadmin
+          </ThemedText>
+        </Pressable>
+
+        <Pressable
+          accessibilityRole="button"
           accessibilityLabel="Skapa organisation"
           onPress={() => router.push('/admin/platform/create-organization' as Href)}
           style={({ pressed }) => [

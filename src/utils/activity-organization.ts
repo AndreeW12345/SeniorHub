@@ -14,6 +14,10 @@ export function canAdminAccessActivity(
     return true;
   }
 
+  if (account.role === 'municipal') {
+    return false;
+  }
+
   const activityOrgId = activity.organizationId?.trim();
   return Boolean(activityOrgId && activityOrgId === account.organizationId);
 }

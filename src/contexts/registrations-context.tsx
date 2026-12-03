@@ -36,6 +36,10 @@ type RegistrationsContextValue = {
   isOnWaitlist: (activityId: string) => boolean;
   /** Returns the current user's uid when they are booked/waitlisted on the activity. */
   getRegistrationId: (activityId: string) => string | null;
+  /**
+   * Server waitlist index from the user's own registration doc; null when not on waitlist or missing.
+   */
+  getMyWaitlistPosition: (activityId: string) => number | null;
   /** Ensures a Firestore listener exists for the user's registration on this activity. */
   watchActivityRegistration: (activityId: string) => void;
   markAsRegistered: (activityId: string, registrationId?: string) => void;
@@ -129,6 +133,9 @@ export function RegistrationsProvider({ children }: { children: ReactNode }) {
   const [remoteStatusByActivity, setRemoteStatusByActivity] = useState<
     Record<string, MyActivityRegistrationStatus | undefined>
   >({});
+  const [remoteWaitlistPositionByActivity, setRemoteWaitlistPositionByActivity] = useState<
+    Record<string, number | null | undefined>
+  >({});
   const [isLoading, setIsLoading] = useState(true);
 
   const watchedActivitiesRef = useRef<Set<string>>(new Set());
@@ -145,6 +152,7 @@ export function RegistrationsProvider({ children }: { children: ReactNode }) {
 
     clearRegistrationListeners();
     setRemoteStatusByActivity({});
+    setRemoteWaitlistPositionByActivity({});
 
     if (!uid) {
       setLocalRegistrations([]);
@@ -216,10 +224,14 @@ export function RegistrationsProvider({ children }: { children: ReactNode }) {
       const unsubscribe = subscribeMyActivityRegistration(
         trimmedActivityId,
         uid,
-        (status) => {
+        ({ status, waitlistPosition }) => {
           setRemoteStatusByActivity((current) => ({
             ...current,
             [trimmedActivityId]: status,
+          }));
+          setRemoteWaitlistPositionByActivity((current) => ({
+            ...current,
+            [trimmedActivityId]: status === 'waitlist' ? waitlistPosition : null,
           }));
 
           if (status === null) {
@@ -359,6 +371,27 @@ export function RegistrationsProvider({ children }: { children: ReactNode }) {
     [isOnWaitlist, isRegistered, uid],
   );
 
+  const getMyWaitlistPosition = useCallback(
+    (activityId: string) => {
+      const trimmedActivityId = activityId.trim();
+      if (!uid || !trimmedActivityId) {
+        return null;
+      }
+
+      if (remoteStatusByActivity[trimmedActivityId] !== 'waitlist') {
+        return null;
+      }
+
+      const position = remoteWaitlistPositionByActivity[trimmedActivityId];
+      if (typeof position === 'number' && Number.isInteger(position) && position >= 1) {
+        return position;
+      }
+
+      return null;
+    },
+    [remoteStatusByActivity, remoteWaitlistPositionByActivity, uid],
+  );
+
   const markAsRegistered = useCallback(
     (activityId: string, registrationId?: string) => {
       const trimmedActivityId = activityId.trim();
@@ -382,6 +415,10 @@ export function RegistrationsProvider({ children }: { children: ReactNode }) {
       setRemoteStatusByActivity((current) => ({
         ...current,
         [trimmedActivityId]: 'registered',
+      }));
+      setRemoteWaitlistPositionByActivity((current) => ({
+        ...current,
+        [trimmedActivityId]: null,
       }));
       watchActivityRegistration(trimmedActivityId);
     },
@@ -412,6 +449,10 @@ export function RegistrationsProvider({ children }: { children: ReactNode }) {
         ...current,
         [trimmedActivityId]: 'waitlist',
       }));
+      setRemoteWaitlistPositionByActivity((current) => ({
+        ...current,
+        [trimmedActivityId]: null,
+      }));
       watchActivityRegistration(trimmedActivityId);
     },
     [persistRegistrations, uid, watchActivityRegistration],
@@ -429,6 +470,10 @@ export function RegistrationsProvider({ children }: { children: ReactNode }) {
         ...current,
         [trimmedActivityId]: null,
       }));
+      setRemoteWaitlistPositionByActivity((current) => ({
+        ...current,
+        [trimmedActivityId]: null,
+      }));
     },
     [removeRegistrationForUid, uid],
   );
@@ -441,6 +486,7 @@ export function RegistrationsProvider({ children }: { children: ReactNode }) {
       isRegistered,
       isOnWaitlist,
       getRegistrationId,
+      getMyWaitlistPosition,
       watchActivityRegistration,
       markAsRegistered,
       markAsWaitlisted,
@@ -453,6 +499,7 @@ export function RegistrationsProvider({ children }: { children: ReactNode }) {
       isRegistered,
       isOnWaitlist,
       getRegistrationId,
+      getMyWaitlistPosition,
       watchActivityRegistration,
       markAsRegistered,
       markAsWaitlisted,

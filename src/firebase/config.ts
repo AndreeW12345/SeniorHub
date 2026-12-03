@@ -1,8 +1,6 @@
 import { FirebaseApp, getApp, getApps, initializeApp } from 'firebase/app';
 import { Firestore, getFirestore } from 'firebase/firestore';
 import { FirebaseStorage, getStorage } from 'firebase/storage';
-import { Platform } from 'react-native';
-
 import { initializeFirebaseAppCheck, verifyFirebaseAppCheckToken } from '@/firebase/app-check';
 import { resolveFirebaseAppId } from '@/firebase/resolve-firebase-app-id';
 
@@ -108,9 +106,7 @@ async function resolveFirestoreDb(): Promise<Firestore | null> {
     return null;
   }
 
-  if (Platform.OS !== 'web') {
-    await ensureFirebaseAppCheckReady();
-  }
+  await ensureFirebaseAppCheckReady();
 
   if (!firestoreDb) {
     firestoreDb = getFirestore(app);
@@ -121,23 +117,10 @@ async function resolveFirestoreDb(): Promise<Firestore | null> {
 
 /**
  * Returns a shared Firestore instance, or null if Firebase is not configured.
- * On native, waits for App Check initialization and a valid token before first use.
+ * Waits for App Check initialization and a valid token before first use (native and web).
  */
 export function getFirestoreDb(): Promise<Firestore | null> {
   if (firestoreDb) {
-    return Promise.resolve(firestoreDb);
-  }
-
-  if (Platform.OS === 'web') {
-    const app = getFirebaseApp();
-    if (!app) {
-      return Promise.resolve(null);
-    }
-
-    if (!firestoreDb) {
-      firestoreDb = getFirestore(app);
-    }
-
     return Promise.resolve(firestoreDb);
   }
 

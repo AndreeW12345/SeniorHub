@@ -20,9 +20,12 @@ export function mapAdminAccountDocument(
     return null;
   }
 
+  const municipalityId = readString(data, 'municipalityId') ?? undefined;
+
   return {
     uid: trimmedUid,
     organizationId,
+    municipalityId,
     role: normalizeAdminRole(data.role),
     email: readString(data, 'email') ?? undefined,
     displayName: readString(data, 'displayName') ?? undefined,

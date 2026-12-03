@@ -1,5 +1,8 @@
 export const ORGANIZER_APPLICATION_STATUS = {
   new: 'Ny',
+  underReview: 'Under granskning',
+  approved: 'Godkänd',
+  rejected: 'Avslagen',
 } as const;
 
 export type OrganizerApplicationStatus =
@@ -18,16 +21,24 @@ export type OrganizerApplicationFormInput = {
   email: string;
   phone: string;
   organization: string;
-  municipality: string;
+  municipalityId: string;
+  municipalityName: string;
   website?: string;
   activitiesDescription: string;
 };
 
 /** Builds the stored description from form fields (includes kommun and optional website). */
 export function buildOrganizerApplicationDescription(
-  input: Pick<OrganizerApplicationFormInput, 'activitiesDescription' | 'municipality' | 'website'>,
+  input: Pick<
+    OrganizerApplicationFormInput,
+    'activitiesDescription' | 'municipalityName' | 'website'
+  >,
 ): string {
-  const lines = [input.activitiesDescription.trim(), '', `Kommun: ${input.municipality.trim()}`];
+  const lines = [
+    input.activitiesDescription.trim(),
+    '',
+    `Kommun: ${input.municipalityName.trim()}`,
+  ];
   const website = input.website?.trim();
 
   if (website) {

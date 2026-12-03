@@ -4,6 +4,7 @@ import { readCallableErrorMessage } from '@/firebase/callable-error-message';
 import { prepareCallableRequest } from '@/firebase/prepare-callable-request';
 import {
   buildCreateOrganizationCallablePayload,
+  type CreateOrganizationCallablePayload,
   type CreateOrganizationFormValues,
 } from '@/utils/organization-id-validation';
 
@@ -17,10 +18,7 @@ export type CreateOrganizationViaCallableResult =
   | { ok: true; organization: CreateOrganizationCallableResponse }
   | { ok: false; errorMessage: string };
 
-type CallableRequest = {
-  organizationId: string;
-  name: string;
-};
+type CallableRequest = CreateOrganizationCallablePayload;
 
 /**
  * Creates a tenant organization via the createOrganization Cloud Function.

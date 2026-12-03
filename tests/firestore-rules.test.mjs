@@ -60,6 +60,12 @@ async function seedBaseData() {
       organizationId: 'spf-tyreso',
     });
 
+    await setDoc(doc(db, 'admins/super1'), {
+      email: 'super@seniorhub.se',
+      role: 'superadmin',
+      organizationId: 'seniorhub',
+    });
+
     await setDoc(doc(db, 'users/user1'), {
       name: 'User One',
       email: 'user1@example.com',
@@ -110,6 +116,19 @@ async function seedBaseData() {
     await setDoc(doc(db, 'organizations/spf-nacka'), {
       name: 'SPF Nacka',
       status: 'active',
+    });
+
+    await setDoc(doc(db, 'organizations/tyreso-kommun'), {
+      name: 'Tyresö kommun',
+      type: 'municipality',
+      status: 'active',
+    });
+
+    await setDoc(doc(db, 'admins/municipal1'), {
+      email: 'kommun@tyreso.se',
+      role: 'municipal',
+      organizationId: 'tyreso-kommun',
+      municipalityId: 'tyreso-kommun',
     });
 
     await setDoc(doc(db, 'activities/act-tyreso'), {
@@ -276,6 +295,64 @@ describe('registrations – organizer activity scope', () => {
   });
 });
 
+describe('organizations – org admin profile', () => {
+  it('allows updating allowed profile fields', async () => {
+    const adminDb = authedDb('admin1', { email: 'admin@seniorhub.se' });
+
+    await assertSucceeds(
+      updateDoc(doc(adminDb, 'organizations/spf-tyreso'), {
+        phone: '0709999999',
+        updatedAt: new Date(),
+      }),
+    );
+  });
+
+  it('denies changing type', async () => {
+    const adminDb = authedDb('admin1', { email: 'admin@seniorhub.se' });
+
+    await assertFails(
+      updateDoc(doc(adminDb, 'organizations/spf-tyreso'), {
+        type: 'municipality',
+        updatedAt: new Date(),
+      }),
+    );
+  });
+
+  it('denies setting municipalityId', async () => {
+    const adminDb = authedDb('admin1', { email: 'admin@seniorhub.se' });
+
+    await assertFails(
+      updateDoc(doc(adminDb, 'organizations/spf-tyreso'), {
+        municipalityId: 'tyreso-kommun',
+        updatedAt: new Date(),
+      }),
+    );
+  });
+
+  it('denies arbitrary extra fields', async () => {
+    const adminDb = authedDb('admin1', { email: 'admin@seniorhub.se' });
+
+    await assertFails(
+      updateDoc(doc(adminDb, 'organizations/spf-tyreso'), {
+        status: 'hacked',
+      }),
+    );
+  });
+});
+
+describe('organizations – superadmin tenancy', () => {
+  it('allows superadmin to set tenancy fields', async () => {
+    const superDb = authedDb('super1', { email: 'super@seniorhub.se' });
+
+    await assertSucceeds(
+      updateDoc(doc(superDb, 'organizations/spf-tyreso'), {
+        type: 'association',
+        municipalityId: 'tyreso-kommun',
+      }),
+    );
+  });
+});
+
 describe('admin access', () => {
   it('has full access to registrations', async () => {
     const adminDb = authedDb('admin1', { email: 'admin@seniorhub.se' });
@@ -341,6 +418,18 @@ describe('reminderDeliveries', () => {
 });
 
 describe('organizerApplications', () => {
+  const baseApplication = {
+    name: 'User One',
+    email: 'user1@example.com',
+    phone: '0701111111',
+    organization: 'Forening',
+    description: 'Vi vill arrangera fika.',
+    applicantUid: 'user1',
+    municipalityId: 'tyreso-kommun',
+    createdAt: new Date(),
+    status: 'Ny',
+  };
+
   it('requires verified email and matching applicantUid', async () => {
     const unverifiedDb = authedDb('user1', {
       email: 'user1@example.com',
@@ -362,18 +451,73 @@ describe('organizerApplications', () => {
 
     const userDb = authedDb('user1', { email: 'user1@example.com' });
 
-    await assertSucceeds(
-      setDoc(doc(userDb, 'organizerApplications', 'app1'), {
-        name: 'User One',
-        email: 'user1@example.com',
-        phone: '0701111111',
-        organization: 'Forening',
-        description: 'Vi vill arrangera fika.',
-        applicantUid: 'user1',
-        createdAt: new Date(),
-        status: 'Ny',
+    await assertSucceeds(setDoc(doc(userDb, 'organizerApplications', 'app1'), baseApplication));
+  });
+
+  it('denies create without municipalityId', async () => {
+    const userDb = authedDb('user1', { email: 'user1@example.com' });
+    const { municipalityId: _ignored, ...withoutMunicipality } = baseApplication;
+    await assertFails(setDoc(doc(userDb, 'organizerApplications', 'app-no-muni'), withoutMunicipality));
+  });
+
+  it('denies create with invalid municipality reference', async () => {
+    const userDb = authedDb('user1', { email: 'user1@example.com' });
+    await assertFails(
+      setDoc(doc(userDb, 'organizerApplications', 'app-bad-muni'), {
+        ...baseApplication,
+        municipalityId: 'spf-tyreso',
       }),
     );
+  });
+
+  it('denies association admin read of applications', async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), 'organizerApplications/app-tyreso'), {
+        ...baseApplication,
+        municipalityId: 'tyreso-kommun',
+      });
+    });
+
+    const adminDb = authedDb('admin1', { email: 'admin@seniorhub.se' });
+    await assertFails(getDoc(doc(adminDb, 'organizerApplications', 'app-tyreso')));
+  });
+
+  it('allows municipal admin read only in own municipality scope', async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      const db = context.firestore();
+      await setDoc(doc(db, 'organizerApplications/app-tyreso'), {
+        ...baseApplication,
+        municipalityId: 'tyreso-kommun',
+      });
+      await setDoc(doc(db, 'organizerApplications/app-nacka'), {
+        ...baseApplication,
+        municipalityId: 'nacka-kommun',
+      });
+    });
+
+    const municipalDb = authedDb('municipal1', { email: 'kommun@tyreso.se' });
+    await assertSucceeds(getDoc(doc(municipalDb, 'organizerApplications', 'app-tyreso')));
+    await assertFails(getDoc(doc(municipalDb, 'organizerApplications', 'app-nacka')));
+  });
+
+  it('allows superadmin read of legacy application without municipalityId', async () => {
+    const { municipalityId: _ignored, ...legacyApplication } = baseApplication;
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), 'organizerApplications/app-legacy'), legacyApplication);
+    });
+
+    const superDb = authedDb('super1', { email: 'super@seniorhub.se' });
+    await assertSucceeds(getDoc(doc(superDb, 'organizerApplications', 'app-legacy')));
+  });
+
+  it('denies municipal admin read of legacy application without municipalityId', async () => {
+    const { municipalityId: _ignoredLegacy, ...legacyApplication } = baseApplication;
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), 'organizerApplications/app-legacy2'), legacyApplication);
+    });
+
+    const municipalDb = authedDb('municipal1', { email: 'kommun@tyreso.se' });
+    await assertFails(getDoc(doc(municipalDb, 'organizerApplications', 'app-legacy2')));
   });
 });
 

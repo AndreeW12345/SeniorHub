@@ -7,6 +7,7 @@ import { ScreenLayout } from '@/components/screen-layout';
 import { ThemedText } from '@/components/themed-text';
 import { Radius, Spacing } from '@/constants/theme';
 import { useAuth } from '@/contexts/auth-context';
+import { fetchAdminAccount } from '@/services/admin/fetch-admin-account';
 import { useSafeBack } from '@/hooks/use-safe-back';
 import { useTheme } from '@/hooks/use-theme';
 
@@ -47,7 +48,12 @@ export default function AdminLoginScreen() {
         return;
       }
 
-      router.replace('/admin' as Href);
+      const account = await fetchAdminAccount(result.user.uid);
+      if (account?.role === 'municipal') {
+        router.replace('/admin/municipality' as Href);
+      } else {
+        router.replace('/admin' as Href);
+      }
     } finally {
       setIsSigningIn(false);
     }

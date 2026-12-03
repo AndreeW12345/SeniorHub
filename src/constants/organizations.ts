@@ -1,3 +1,4 @@
+import type { OrganizationType } from '@/constants/organization-tenancy';
 import { createOrganizerSlug } from '@/utils/organizer-slug';
 import type { Activity } from '@/constants/activities';
 
@@ -9,6 +10,9 @@ export type Organization = {
   id: string;
   name: string;
   slug: string;
+  type: OrganizationType;
+  /** Parent municipality organization id when type is association. */
+  municipalityId?: string | null;
   description?: string | null;
   logoUrl?: string | null;
   website?: string | null;

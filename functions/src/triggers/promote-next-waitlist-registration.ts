@@ -1,16 +1,7 @@
 import { FieldValue, getFirestore } from 'firebase-admin/firestore';
 
 import { COLLECTIONS } from '../notifications/types';
-
-function readRegisteredAtMillis(data: FirebaseFirestore.DocumentData | undefined): number {
-  const value = data?.registeredAt;
-  if (value && typeof value === 'object' && 'toDate' in value) {
-    const date = (value as FirebaseFirestore.Timestamp).toDate();
-    return date.getTime();
-  }
-
-  return 0;
-}
+import { sortWaitlistDocs } from '../utils/waitlist-fifo';
 
 /**
  * Promotes the oldest waitlist registration (FIFO by registeredAt) to "registered".
@@ -34,9 +25,7 @@ export async function promoteNextWaitlistRegistration(activityId: string): Promi
     return false;
   }
 
-  const ordered = [...waitlistSnapshot.docs].sort(
-    (a, b) => readRegisteredAtMillis(a.data()) - readRegisteredAtMillis(b.data()),
-  );
+  const ordered = sortWaitlistDocs(waitlistSnapshot.docs);
 
   for (const candidate of ordered) {
     const promoted = await db.runTransaction(async (transaction) => {
@@ -53,6 +42,7 @@ export async function promoteNextWaitlistRegistration(activityId: string): Promi
       transaction.update(candidate.ref, {
         status: 'registered',
         promotedAt: FieldValue.serverTimestamp(),
+        waitlistPosition: FieldValue.delete(),
       });
       return true;
     });

@@ -47,7 +47,7 @@ export default function ActivityDetailScreen() {
   const { id, resumeBooking } = useLocalSearchParams<{ id: string; resumeBooking?: string }>();
   const router = useRouter();
   const goBack = useSafeBack();
-  const { isSignedIn, user } = useAuth();
+  const { isSignedIn } = useAuth();
   const { getActivityById } = useActivities();
   const { getOrganizationById } = useOrganizations();
   const { isMember } = useMemberships();
@@ -80,13 +80,10 @@ export default function ActivityDetailScreen() {
         !hasActivityParticipantLimit(activity)
       )
     : false;
-  const { bookedCount, waitlistCount, getWaitlistPositionFor, adjustBookedCount } =
-    useActivitySeatAvailability(activity);
-  const { isOnWaitlist, watchActivityRegistration } = useRegistrations();
+  const { bookedCount, waitlistCount, adjustBookedCount } = useActivitySeatAvailability(activity);
+  const { isOnWaitlist, getMyWaitlistPosition, watchActivityRegistration } = useRegistrations();
   const waitlistPosition =
-    activity && isOnWaitlist(activity.id)
-      ? getWaitlistPositionFor(user?.uid ?? null)
-      : null;
+    activity && isOnWaitlist(activity.id) ? getMyWaitlistPosition(activity.id) : null;
   const detailImageHeight = isDesktop ? 380 : 300;
   const [isAddingToCalendar, setIsAddingToCalendar] = useState(false);
   const [autoOpenBooking, setAutoOpenBooking] = useState(false);

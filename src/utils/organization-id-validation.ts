@@ -1,5 +1,12 @@
 /** Client-side organization id rules (mirrors Cloud Functions validation). */
 
+import {
+  type OrganizationType,
+  ORGANIZATION_TYPES,
+  DEFAULT_ORGANIZATION_TYPE,
+  isOrganizationType,
+} from '../constants/organization-tenancy.ts';
+
 const MIN_ORGANIZATION_ID_LENGTH = 2;
 const MAX_ORGANIZATION_ID_LENGTH = 64;
 const MAX_ORGANIZATION_NAME_LENGTH = 200;
@@ -39,18 +46,26 @@ export function readOrganizationNameInput(value: string): string | null {
 export type CreateOrganizationFormValues = {
   organizationId: string;
   name: string;
+  type?: OrganizationType;
+  municipalityId?: string;
 };
 
 export type CreateOrganizationFormErrors = {
   organizationId?: string;
   name?: string;
+  municipalityId?: string;
 };
+
+export function normalizeCreateOrganizationType(value: unknown): OrganizationType {
+  return isOrganizationType(value) ? value : DEFAULT_ORGANIZATION_TYPE;
+}
 
 export function validateCreateOrganizationForm(
   values: CreateOrganizationFormValues,
 ): CreateOrganizationFormErrors {
   const errors: CreateOrganizationFormErrors = {};
   const organizationId = normalizeOrganizationIdInput(values.organizationId);
+  const type = normalizeCreateOrganizationType(values.type);
 
   if (!organizationId) {
     errors.organizationId =
@@ -61,26 +76,50 @@ export function validateCreateOrganizationForm(
     errors.name = 'Ange organisationsnamn.';
   }
 
+  if (type === 'association' && values.municipalityId?.trim()) {
+    if (!normalizeOrganizationIdInput(values.municipalityId)) {
+      errors.municipalityId =
+        'Ange ett giltigt kommun-id (små bokstäver, siffror och bindestreck).';
+    }
+  }
+
   return errors;
 }
 
-/** Payload sent to createOrganization — no role, password, or admin fields. */
-export function buildCreateOrganizationCallablePayload(values: CreateOrganizationFormValues): {
+export type CreateOrganizationCallablePayload = {
   organizationId: string;
   name: string;
-} | null {
+  type: OrganizationType;
+  municipalityId: string | null;
+};
+
+/** Payload sent to createOrganization — no role, password, or admin fields. */
+export function buildCreateOrganizationCallablePayload(
+  values: CreateOrganizationFormValues,
+): CreateOrganizationCallablePayload | null {
   const organizationId = normalizeOrganizationIdInput(values.organizationId);
   const name = readOrganizationNameInput(values.name);
+  const type = normalizeCreateOrganizationType(values.type);
 
   if (!organizationId || !name) {
     return null;
   }
 
-  return { organizationId, name };
+  let municipalityId: string | null = null;
+  if (type === 'association' && values.municipalityId?.trim()) {
+    municipalityId = normalizeOrganizationIdInput(values.municipalityId);
+    if (!municipalityId) {
+      return null;
+    }
+  }
+
+  return { organizationId, name, type, municipalityId };
 }
 
+export { ORGANIZATION_TYPES };
+
 export function hasCreateOrganizationFormErrors(errors: CreateOrganizationFormErrors): boolean {
-  return Boolean(errors.organizationId || errors.name);
+  return Boolean(errors.organizationId || errors.name || errors.municipalityId);
 }
 
 /** Validates a route param before loading a SuperAdmin organization profile. */

@@ -103,6 +103,8 @@ describe('buildCreateOrganizationCallablePayload', () => {
     assert.deepEqual(payload, {
       organizationId: 'spf-tyreso',
       name: 'SPF Tyresö',
+      type: 'association',
+      municipalityId: null,
     });
   });
 
@@ -111,7 +113,7 @@ describe('buildCreateOrganizationCallablePayload', () => {
       organizationId: 'spf-tyreso',
       name: 'SPF Tyresö',
     });
-    assert.deepEqual(Object.keys(payload).sort(), ['name', 'organizationId']);
+    assert.deepEqual(Object.keys(payload).sort(), ['municipalityId', 'name', 'organizationId', 'type']);
   });
 
   it('ogiltig input ger null (callable anropas inte från service)', () => {

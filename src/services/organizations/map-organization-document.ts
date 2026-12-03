@@ -1,3 +1,4 @@
+import { normalizeOrganizationType } from '@/constants/organization-tenancy';
 import type { Organization } from '@/constants/organizations';
 import { createOrganizerSlug } from '@/utils/organizer-slug';
 
@@ -20,10 +21,14 @@ export function mapOrganizationDocument(
 
   const slug = readString(data, 'slug') || createOrganizerSlug(name);
 
+  const municipalityId = readString(data, 'municipalityId');
+
   return {
     id,
     name,
     slug,
+    type: normalizeOrganizationType(data.type),
+    municipalityId,
     description: readString(data, 'description'),
     logoUrl: readString(data, 'logoUrl'),
     website: readString(data, 'website'),
