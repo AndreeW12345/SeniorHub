@@ -63,9 +63,17 @@ function MunicipalAdminHomeContent() {
       <View style={styles.actions}>
         <Pressable
           accessibilityRole="button"
-          onPress={() => router.push('/admin/municipality/applications' as Href)}
+          onPress={() => router.push('/admin/municipality/statistics' as Href)}
           style={[styles.linkButton, { backgroundColor: theme.primary }]}>
           <ThemedText type="bodyLarge" style={styles.primaryButtonText}>
+            Statistikdashboard
+          </ThemedText>
+        </Pressable>
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => router.push('/admin/municipality/applications' as Href)}
+          style={[styles.linkButton, { backgroundColor: theme.primaryLight, borderWidth: 1, borderColor: theme.primary }]}>
+          <ThemedText type="bodyLarge" themeColor="primary" style={styles.secondaryButtonText}>
             Föreningsansökningar
           </ThemedText>
         </Pressable>
@@ -103,20 +111,13 @@ function MunicipalAdminHomeContent() {
         </View>
       ) : null}
 
-      {overview && overview.associations.length > 0 ? (
-        <View style={[styles.card, CardShadow, { backgroundColor: theme.card }]}>
-          <ThemedText type="sectionTitle">Föreningar</ThemedText>
-          {overview.associations.map((association) => (
-            <View key={association.organizationId} style={styles.associationRow}>
-              <ThemedText type="bodyLarge">{association.name}</ThemedText>
-              <ThemedText type="body" themeColor="textSecondary">
-                {association.activeActivities} aktiva aktiviteter ·{' '}
-                {association.registeredParticipants} registrerade
-              </ThemedText>
-            </View>
-          ))}
-        </View>
-      ) : null}
+      <View style={[styles.card, CardShadow, { backgroundColor: theme.card }]}>
+        <ThemedText type="sectionTitle">Statistik</ThemedText>
+        <ThemedText type="bodyLarge" themeColor="textSecondary">
+          Öppna statistikdashboarden för diagram, tidsfilter och aggregerade nyckeltal utan
+          personuppgifter.
+        </ThemedText>
+      </View>
     </ScreenLayout>
   );
 }
@@ -166,6 +167,9 @@ const styles = StyleSheet.create({
   },
   primaryButtonText: {
     color: '#FFFFFF',
+    fontWeight: '600',
+  },
+  secondaryButtonText: {
     fontWeight: '600',
   },
 });

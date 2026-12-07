@@ -11,6 +11,7 @@ import { revokeOrganizerAdmin } from './callable/revoke-organizer-admin';
 import { deleteUserAccount } from './callable/delete-user-account';
 import { geocodeActivityPlace } from './callable/geocode-activity-place';
 import { getMunicipalityOverview } from './callable/get-municipality-overview';
+import { getMunicipalityStatistics } from './callable/get-municipality-statistics';
 import { approveOrganizerApplication } from './callable/approve-organizer-application';
 import { inviteMunicipalAdmin } from './callable/invite-municipal-admin';
 import { scheduledActivityReminders } from './scheduled/activity-reminders';
@@ -38,6 +39,7 @@ export {
   scheduledActivityReminders,
   geocodeActivityPlace,
   getMunicipalityOverview,
+  getMunicipalityStatistics,
   approveOrganizerApplication,
   inviteMunicipalAdmin,
 };

@@ -1,7 +1,7 @@
 import type { Firestore } from 'firebase-admin/firestore';
 
 import { COLLECTIONS } from '../notifications/types';
-import { organizationDocumentIsMunicipality } from '../utils/organization-tenancy';
+import { resolveMunicipalityOrganizationScope } from './municipality-scope';
 
 export type MunicipalityAssociationSummary = {
   organizationId: string;
@@ -46,30 +46,20 @@ export async function buildMunicipalityOverview(
   municipalityId: string,
   reference: Date = new Date(),
 ): Promise<MunicipalityOverview> {
-  const trimmedMunicipalityId = municipalityId.trim();
-  const organizationsSnapshot = await db.collection(COLLECTIONS.organizations).get();
+  const scope = await resolveMunicipalityOrganizationScope(db, municipalityId);
+  const associationIds = scope.associationIds;
+  const municipalityName = scope.municipalityName;
+  const scopedOrganizationIds = scope.scopedOrganizationIds;
 
-  const associationIds: string[] = [];
   const associationNames = new Map<string, string>();
-  let municipalityName = trimmedMunicipalityId;
-
+  const organizationsSnapshot = await db.collection(COLLECTIONS.organizations).get();
   for (const document of organizationsSnapshot.docs) {
-    const data = document.data() as Record<string, unknown>;
-    const name = readStringField(data, 'name') ?? document.id;
-
-    if (document.id === trimmedMunicipalityId && organizationDocumentIsMunicipality(data)) {
-      municipalityName = name;
+    if (!associationIds.includes(document.id)) {
       continue;
     }
-
-    const linkedMunicipalityId = readStringField(data, 'municipalityId');
-    if (linkedMunicipalityId === trimmedMunicipalityId) {
-      associationIds.push(document.id);
-      associationNames.set(document.id, name);
-    }
+    const data = document.data() as Record<string, unknown>;
+    associationNames.set(document.id, readStringField(data, 'name') ?? document.id);
   }
-
-  const scopedOrganizationIds = new Set([trimmedMunicipalityId, ...associationIds]);
   const perOrgActive = new Map<string, number>();
   const perOrgRegistered = new Map<string, number>();
 
@@ -123,7 +113,7 @@ export async function buildMunicipalityOverview(
     .sort((a, b) => a.name.localeCompare(b.name, 'sv'));
 
   return {
-    municipalityId: trimmedMunicipalityId,
+    municipalityId: scope.municipalityId,
     municipalityName,
     associationCount: associationIds.length,
     activeActivities,

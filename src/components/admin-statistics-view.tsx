@@ -18,7 +18,7 @@ import { fetchAdminStatistics } from '@/services/stats';
 export function AdminStatisticsView() {
   const theme = useTheme();
   const { isCompact } = useResponsive();
-  const { adminAccount } = useAuth();
+  const { adminAccount, isMunicipalAdmin } = useAuth();
   const [statistics, setStatistics] = useState<AdminStatistics>(EMPTY_ADMIN_STATISTICS);
   const [isLoading, setIsLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -28,6 +28,12 @@ export function AdminStatisticsView() {
     setErrorMessage(null);
 
     try {
+      if (isMunicipalAdmin) {
+        setStatistics(EMPTY_ADMIN_STATISTICS);
+        setErrorMessage('Kommunstatistik finns på kommunsidan.');
+        return;
+      }
+
       const organizationId = adminAccount?.organizationId?.trim();
       if (!organizationId) {
         setStatistics(EMPTY_ADMIN_STATISTICS);
@@ -43,7 +49,7 @@ export function AdminStatisticsView() {
     } finally {
       setIsLoading(false);
     }
-  }, [adminAccount?.organizationId]);
+  }, [adminAccount?.organizationId, isMunicipalAdmin]);
 
   useFocusEffect(
     useCallback(() => {
