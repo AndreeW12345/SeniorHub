@@ -127,6 +127,10 @@
         }
       }
 
+      /**
+       * This page is only served for /auth/complete (the app login link).
+       * Web login uses /app/auth/complete?platform=web and never loads this file.
+       */
       function shouldTryOpenApp(href) {
         return isMobileDevice() && !isWebInitiatedLink(href);
       }

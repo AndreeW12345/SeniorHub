@@ -12,10 +12,6 @@
       "bundleIdentifier": "com.andreew12345.seniorhub",
       "googleServicesFile": "./GoogleService-Info.plist",
 
-      "associatedDomains": [
-     "applinks:seniorhub-se.web.app"
-     ],
-     
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false
       },

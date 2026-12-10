@@ -74,7 +74,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
   const webBaseUrl = getWebBaseUrl();
   const existingIntentFilters = config.android?.intentFilters ?? [];
 
-  const firebaseAppLinkFilter = hostingDomain
+  const authCompleteAppLinkFilter = hostingDomain
     ? {
         action: 'VIEW',
         autoVerify: true,
@@ -82,7 +82,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
           {
             scheme: 'https',
             host: hostingDomain,
-            pathPrefix: '/',
+            pathPrefix: '/auth/complete',
           },
         ],
         category: ['BROWSABLE', 'DEFAULT'],
@@ -107,7 +107,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       ...config.android,
       intentFilters: [
         ...existingIntentFilters,
-        ...(firebaseAppLinkFilter ? [firebaseAppLinkFilter] : []),
+        ...(authCompleteAppLinkFilter ? [authCompleteAppLinkFilter] : []),
       ],
     },
     plugins: withExpoRouterOrigin(config.plugins, hostingDomain),
